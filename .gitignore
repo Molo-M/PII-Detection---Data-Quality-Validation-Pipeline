@@ -1,0 +1,20 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# Logs (pipeline and Airflow)
+logs/
+
+# Airflow's local files (created in Step 8)
+airflow-home/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
