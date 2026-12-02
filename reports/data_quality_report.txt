@@ -1,0 +1,259 @@
+DATA QUALITY REPORT
+Dataset:   customers_raw.csv (220 rows, 10 columns)
+Date:      2026-12-02
+Method:    Exploratory analysis in notebooks/01_data_exploration.ipynb.
+           The repeatable checks are implemented in src/quality_checks.py.
+Note:      Rows are referred to by their line number in the CSV file
+           (line 1 is the header) and their customer_id, because some
+           customer_ids are not unique.
+
+
+1. SUMMARY
+==========
+
+The file has the expected 10 columns, but 92 of its 220 rows (42%) have at
+least one problem. The problems are not spread evenly:
+
+  - Lines 2 to 133 are clean, except for 4 rows whose customer_id is reused
+    by a later row.
+  - Every one of the 88 rows from line 134 to the end has at least one
+    problem.
+
+Damage clustered at the end of a file like this usually means one bad
+import batch or source system. It is worth tracing upstream, because
+cleaning fixes the symptoms but not the cause.
+
+Of roughly 110 individual issues, only about 30 can be fixed safely
+(formatting, spacing, capitalisation). The rest have no recoverable true
+value and cannot be fixed without guessing.
+
+  Area              Fixable                    Not fixable
+  ----------------  -------------------------  ---------------------------------
+  Missing values    -                          20 (4 in each of 5 columns)
+  customer_id       -                          4 IDs shared by different people
+  Phone             4 in other layouts         4 junk values
+  date_of_birth     4 in other formats         4 impossible, 8 unrealistic ages
+  created_date      -                          4 invalid, 1 in the future
+  income            -                          4 negative, 4 above $10M
+  account_status    7 (case or spaces)         5 unknown values
+  Names             spaces, capitalisation     digits/symbols, 60-letter name
+  Email / address   -                          4 malformed emails, 4 placeholders
+
+
+2. COMPLETENESS
+===============
+
+A value counts as missing when it is empty or contains only spaces.
+
+  Column          Missing   Percent
+  --------------  -------   -------
+  customer_id     0         0.0%
+  first_name      4         1.8%
+  last_name       0         0.0%
+  email           4         1.8%
+  phone           4         1.8%
+  date_of_birth   0         0.0%
+  address         4         1.8%
+  income          4         1.8%
+  account_status  0         0.0%
+  created_date    0         0.0%
+
+20 values are missing in total, in 20 different rows: no row is missing
+more than one value. Completeness is therefore high (98.2% or better per
+column), and the missing values matter less than the invalid ones below.
+
+
+3. DATA TYPES
+=============
+
+Types pandas assigns when the file is loaded normally, compared with the
+expected schema:
+
+  Column          Expected   Loaded as   Correct?
+  --------------  --------   ---------   --------
+  customer_id     integer    int64       yes
+  first_name      string     text        yes
+  last_name       string     text        yes
+  email           string     text        yes
+  phone           string     text        yes
+  date_of_birth   date       text        NO
+  address         string     text        yes
+  income          numeric    float64     yes
+  account_status  string     text        yes
+  created_date    date       text        NO
+
+date_of_birth and created_date load as text rather than dates. A column
+only becomes a date column if every value can be read as a date, and both
+contain values that cannot (see sections 4 and 6). Until they are cleaned,
+date calculations such as age or account tenure are not possible.
+
+income loads as a number, but the correct type alone hides problems:
+blank incomes become "not a number", and negative or extreme values are
+still valid numbers (section 6).
+
+
+4. FORMAT ISSUES
+================
+
+4.1 Phone numbers (standard: XXX-XXX-XXXX)
+
+208 of 216 phone numbers are in the standard format. The other 8:
+
+  Fixable: a real 10-digit number in another layout
+    - line 196 (customer_id 195): 525.663.5455
+    - line 198 (customer_id 197): (796) 800-5240
+    - line 208 (customer_id 207): (515) 674-5341
+    - line 211 (customer_id 210): +1-466-378-1509  (US country code + 10 digits)
+
+  Not fixable: not a valid phone number
+    - line 140 (customer_id 139): 12345            (too few digits)
+    - line 164 (customer_id 163): 555-CALL-NOW     (letters)
+    - line 199 (customer_id 198): 555-CALL-NOW     (letters)
+    - line 216 (customer_id 215): 000-000-0000000  (too many digits, all zeros)
+
+4.2 Dates (standard: YYYY-MM-DD)
+
+date_of_birth: 4 values use other formats. Their meaning is unambiguous,
+so they can be converted:
+    - line 151 (customer_id 150): March 25, 1972     -> 1972-03-25
+    - line 158 (customer_id 157): November 10, 1970  -> 1970-11-10
+    - line 181 (customer_id 180): 21-04-1964         -> 1964-04-21
+      (day-month-year: there is no month 21)
+    - line 184 (customer_id 183): 12/18/1995         -> 1995-12-18
+      (month/day/year: there is no month 18)
+
+created_date: 3 values use other formats, and none can be converted:
+    - line 136 (customer_id 135): 13/40/2026  (no month 13 or day 40 either way)
+    - line 217 (customer_id 216): 13/40/2026
+    - line 213 (customer_id 212): not-a-date
+
+
+5. UNIQUENESS OF customer_id
+============================
+
+216 distinct IDs across 220 rows. Four IDs are each used by two rows:
+
+  customer_id   Earlier row                           Later row
+  -----------   -----------------------------------   ------------------------------------
+  31            line 32:  Linda White                 line 202: Donna Thompson
+  57            line 58:  Richard Wilson              line 170: Thomas Moore
+  61            line 62:  Mark Thompson               line 166: Anthony Davis
+  64            line 65:  Elizabeth Thomas            line 203: David Hernandez
+
+These are different people, not copies of the same record, so removing a
+"duplicate" would delete a real customer. The later rows' email addresses
+end in 201, 169, 165 and 202, which suggests what their IDs should have
+been, but that is an inference, not a fact. The correct IDs need to come
+from the source system.
+
+All IDs are positive whole numbers.
+
+
+6. INVALID VALUES
+=================
+
+6.1 Dates that are not real dates
+  Right format, impossible date:
+    - date_of_birth, lines 149, 183, 188 (customer_ids 148, 182, 187): 2024-02-30
+    - date_of_birth, line 153 (customer_id 152): 1990-13-05
+    - created_date,  line 173 (customer_id 172): 2026-02-30
+  Text instead of a date:
+    - created_date,  line 213 (customer_id 212): "not-a-date"
+
+6.2 Negative incomes (4)
+    - line 144 (customer_id 143): -15,292.13
+    - line 147 (customer_id 146): -27,260.30
+    - line 200 (customer_id 199):  -7,405.05
+    - line 201 (customer_id 200): -48,451.60
+
+6.3 Incomes above the $10M limit (4)
+    - line 141 (customer_id 140): 48,585,388.93
+    - line 167 (customer_id 166): 44,036,548.38
+    - line 195 (customer_id 194): 25,849,779.11
+    - line 219 (customer_id 218): 42,946,936.78
+
+  These 8 values distort any summary statistic: the mean income is
+  $872,601, while the median is $126,501. The median is the more honest
+  figure until they are removed.
+
+6.4 Unrealistic ages (8)
+  Over 150 years old:
+    - line 143 (customer_id 142): born 1838-02-28 (age 189)
+    - line 152 (customer_id 151): born 1859-02-26 (age 168)
+    - line 154 (customer_id 153): born 1839-02-06 (age 188)
+    - line 155 (customer_id 154): born 1868-01-07 (age 159)
+  Born in the future:
+    - line 177 (customer_id 176): 2027-12-21
+    - line 190 (customer_id 189): 2034-07-25
+    - line 205 (customer_id 204): 2027-10-23
+    - line 207 (customer_id 206): 2035-10-28
+
+6.5 Account created in the future (1)
+    - line 178 (customer_id 177): 2026-12-03
+
+
+7. CATEGORICAL VALIDITY: account_status
+=======================================
+
+Allowed values: active, inactive, suspended.
+
+  Value            Count   Assessment
+  --------------   -----   ------------------------------------------
+  active           78      valid
+  suspended        66      valid
+  inactive         64      valid
+  SUSPENDED        3       fixable: capitalisation
+  " inactive "     2       fixable: extra spaces
+  " suspended "    1       fixable: extra spaces
+  ACTIVE           1       fixable: capitalisation
+  " active "       1       fixable: extra spaces
+  unknown          2       not fixable
+  closed           1       not fixable (see note)
+  ACTIVE-ish       1       not fixable
+
+Note: "closed" may be a real status the business uses that is missing
+from the rules. That is a question for the data owner rather than a
+data error to clean away.
+
+
+8. OTHER OBSERVATIONS
+=====================
+
+These fall outside the six checks above but affect the validation rules in
+the next step.
+
+Names
+  - Fixable: extra spaces (e.g. "  Mark  ", " Garcia"; 8 values) and
+    wrong capitalisation (e.g. "JOSEPH", "martinez"; 8 values).
+  - Not fixable as-is: digits or symbols ("O'Br13n" twice, "Smith$",
+    "123456") and a 60-letter repeated name ("Maximilianus" x5, 4 rows).
+  - For these corrupted names, the email address still contains a sensible
+    name: "Maximilianus..." on line 148 has michael.perez147@...,
+    "O'Br13n" on line 134 has matthew.gonzalez133@.... The name fields were
+    damaged after the emails were created. Names could be restored from the
+    emails, but that assumes every email was built from the correct name,
+    so it should only be done if the business accepts that assumption.
+
+Emails
+  - 4 malformed: "missing.domain@", "@nodomain.com",
+    "spaced name@example.com", "not-an-email".
+
+Addresses
+  - 4 placeholders shorter than the 10-character minimum: "1 A St"
+    (3 times) and "N/A".
+
+
+9. RECOMMENDATIONS FOR CLEANING
+===============================
+
+1. Standardise without guessing: trim spaces, fix capitalisation (names to
+   Title Case, account_status to lower case), reformat the 4 convertible
+   phone numbers and the 4 convertible dates of birth.
+2. Do not delete rows that share a customer_id. Move both rows of each pair
+   to a rejected file until the source system confirms the correct IDs.
+3. Do not invent values for negative or extreme incomes, impossible or
+   unrealistic dates, junk phone numbers, malformed emails or placeholder
+   addresses. Move these rows to a rejected file with the reason, so they
+   can be corrected at the source.
+4. Confirm with the data owner whether "closed" is a valid account status.
+5. Investigate the import that produced lines 134 to 221.
