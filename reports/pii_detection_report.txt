@@ -1,0 +1,161 @@
+PII DETECTION REPORT
+Dataset:   customers_raw.csv (220 rows, 10 columns)
+Date:      2026-12-02
+Method:    Exploratory analysis in notebooks/02_pii_exploration.ipynb.
+           The repeatable detection code is in src/pii_detection.py.
+
+
+1. SUMMARY
+==========
+
+7 of the 10 columns contain personally identifiable information (PII), and
+200 of the 220 customers have every one of those 7 fields filled in. For
+those customers, the file holds everything needed for identity theft:
+full name, date of birth, home address, email, phone number and income.
+
+The largest risk is not any single column but combinations of them. Date
+of birth and ZIP code, neither of which names anyone, together single out
+every customer in the file.
+
+Overall risk rating: HIGH. The file should never be shared, exported or
+used for analysis in its raw form.
+
+Note: the email addresses all use example.com, example.net and
+example.org, domains reserved for documentation, so this dataset is
+synthetic. The assessment below treats it as if it were real customer
+data, which is the purpose of the exercise.
+
+
+2. PII INVENTORY
+================
+
+  Column          Type of PII                    Sensitivity  Values present
+  --------------  -----------------------------  -----------  --------------
+  first_name      Direct identifier (name)       Medium       216 (98.2%)
+  last_name       Direct identifier (name)       Medium       220 (100%)
+  email           Direct identifier (contact)    High         216 (98.2%)
+  phone           Direct identifier (contact)    High         216 (98.2%)
+  address         Direct identifier (location)   High         216 (98.2%)
+  date_of_birth   Sensitive personal data        High         220 (100%)
+  income          Sensitive financial data       High         216 (98.2%)
+
+Not PII on their own: customer_id, account_status and created_date. They
+become personal information once linked to the columns above, so in this
+file they should be protected like the rest.
+
+Why names are rated Medium: on their own, names are a weak identifier.
+16 full names appear more than once in this file (John Anderson three
+times), and in a larger customer base a common name identifies no one.
+Combined with any other column, they become High.
+
+
+3. REGEX DETECTION
+==================
+
+Every column was searched for email addresses and phone numbers, not only
+the email and phone columns, to catch contact details stored in the wrong
+place (for example a phone number typed into the address field).
+
+  Pattern   Found in its own column   Found in other columns
+  -------   -----------------------   ----------------------
+  Email     213 of 216 values         0
+  Phone     212 of 216 values         0
+
+Email pattern: text@domain.tld, e.g. linda.smith1@example.net
+Phone pattern: 10-digit North American numbers in common layouts, with an
+optional +1 country code: 450-428-3286, (796) 800-5240, 525.663.5455,
++1-466-378-1509.
+
+The detection patterns are deliberately looser than the validation rules.
+Validation asks "is this value correctly formatted?"; detection asks "does
+this value contain a real email or phone number?". A badly formatted phone
+number such as (796) 800-5240 fails validation, but a real person can
+still be called on it, so it counts as PII.
+
+What was not detected, and why that is correct:
+  - Emails: "missing.domain@", "@nodomain.com", "not-an-email". None of
+    these can reach a person.
+  - Phones: "12345", "555-CALL-NOW" (twice), "000-000-0000000". None of
+    these is a callable number.
+
+One value is both invalid and PII: "spaced name@example.com" fails
+validation, but contains the detectable address name@example.com. Invalid
+data is not automatically safe data.
+
+Finding: no PII was found outside its expected columns.
+
+
+4. RE-IDENTIFICATION RISK
+=========================
+
+Quasi-identifiers are values that do not name anyone, but single a person
+out when combined. Checked on the 208 customers with a valid date of birth
+and a ZIP code:
+
+  Combination                     Customers singled out
+  ------------------------------  ---------------------
+  Exact date of birth + ZIP code  208 of 208 (100%)
+  Birth year + ZIP code           169 of 208 (81%)
+
+Anyone who knows a customer's birthday and ZIP code, both often visible on
+social media, could find that customer's row, including their income,
+without the file containing their name at all.
+
+This directly affects masking (Part 5). Removing names and emails is not
+enough to make the data anonymous, and even reducing the date of birth to
+the year leaves 81% of customers identifiable while the ZIP code remains.
+The planned masking replaces the whole address, which removes the ZIP code
+and closes this gap.
+
+
+5. IMPACT OF A BREACH
+=====================
+
+If this file leaked, the likely consequences for customers are:
+
+  Exposed data                          Likely harm
+  ------------------------------------  ----------------------------------------
+  Name + date of birth + address        Identity theft: opening accounts or
+                                        loans in the customer's name. Date of
+                                        birth is a common security question.
+  Email + phone                         Phishing and scam calls, made more
+                                        convincing by knowing the customer's
+                                        name and that they bank with us.
+  Income                                Targeted fraud aimed at high earners;
+                                        embarrassment or discrimination.
+  account_status = suspended (70 rows)  Reveals a customer's difficulties with
+                                        the company; useful for social
+                                        engineering ("we are calling about
+                                        your suspended account...").
+
+For the company:
+  - Regulatory: depending on where customers live and which laws apply,
+    a breach of this data may require notifying customers and regulators,
+    and may lead to fines. All addresses are in the United States (10
+    states), where breach-notification rules differ by state. Legal and
+    compliance teams should confirm which obligations apply.
+  - Financial: costs of investigation, customer notification, credit
+    monitoring for affected customers, and possible legal claims.
+  - Trust: for a fintech company, a leak of financial and identity data is
+    especially damaging to reputation.
+
+Scale: 216 customers have at least a name and a contact detail, and 200
+have a complete profile. A breach would affect almost the entire customer
+base in this file.
+
+
+6. RECOMMENDATIONS
+==================
+
+1. Mask PII before the data leaves the team that needs it (Part 5): names,
+   email and phone partially masked, address fully replaced, date of birth
+   reduced to the year.
+2. Treat the raw file as restricted: limit access to the people who need
+   raw values, and store it encrypted.
+3. Share only the columns a task needs (data minimisation). An analysis of
+   account status by year, for example, needs neither names nor contact
+   details.
+4. Remember combinations when judging whether data is anonymous: check
+   quasi-identifiers such as date of birth and ZIP code, not just names.
+5. Do not keep invalid PII just because it is invalid: malformed emails
+   and phone numbers can still contain real contact details.
