@@ -1,0 +1,44 @@
+PIPELINE EXECUTION REPORT
+#########################
+Generated: 2026-12-04 10:50:27
+Input:     data/raw/customers_raw.csv
+Started:   2026-12-04 10:50:26
+Finished:  2026-12-04 10:50:27
+Duration:  0.6 seconds
+STATUS:    SUCCESS
+
+1. Stages
+=========
+Stage       Status   Seconds
+----------  -------  -------
+Load        SUCCESS  0.03
+Clean       SUCCESS  0.3
+Validate    SUCCESS  0.19
+Detect PII  SUCCESS  0.03
+Mask        SUCCESS  0.02
+
+2. Data summary
+===============
+Measure                                Value
+-------------------------------------  -----
+Rows in raw file                       220
+Missing values in raw file             20
+Rows cleaned                           144
+Rows quarantined                       76
+Validation failures, raw data          100
+Validation failures, cleaned data      0
+PII columns                            7
+Emails detected before masking         144
+Phone numbers detected before masking  144
+Rows masked                            144
+
+3. Outputs
+==========
+File                                   Result
+-------------------------------------  -----------------
+data/processed/customers_cleaned.csv   written, 144 rows
+data/processed/customers_rejected.csv  written, 76 rows
+data/processed/customers_masked.csv    written, 144 rows
+reports/validation_results.txt         written
+reports/cleaning_log.txt               written
+reports/masked_sample.txt              written
