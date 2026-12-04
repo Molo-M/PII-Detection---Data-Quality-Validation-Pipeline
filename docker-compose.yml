@@ -1,0 +1,32 @@
+# Runs Airflow for the PII pipeline in ONE container, in "standalone" mode:
+# the scheduler, web UI (API server), DAG processor and a SQLite database
+# all run together. Simple and good for learning; in production these run
+# as separate services with a real database such as PostgreSQL.
+#
+# Start:   docker compose up -d --build
+# UI:      http://localhost:8080  (user: admin; password: see the README)
+# Stop:    docker compose down    (also clears Airflow's run history)
+
+services:
+  airflow:
+    build: .
+    image: pii-pipeline-airflow
+    container_name: airflow
+    command: standalone
+    ports:
+      - "8080:8080"
+    env_file:
+      # Email alert settings. The file is optional: without it, alerts are off.
+      - path: .env
+        required: false
+    environment:
+      # Read DAGs from the project folder mounted below
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/project/dags
+      # Hide Airflow's built-in example DAGs
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      # One admin user; Airflow generates its password on first start
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+    volumes:
+      # The whole project, so the DAG can import src/ and read and write
+      # data/ and reports/. Files the pipeline writes appear on your computer.
+      - .:/opt/airflow/project

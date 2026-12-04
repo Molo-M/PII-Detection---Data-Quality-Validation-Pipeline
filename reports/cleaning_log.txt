@@ -1,0 +1,313 @@
+CLEANING LOG
+############
+Generated: 2026-12-04 14:21:41
+Source:    data/raw/customers_raw.csv
+
+1. Strategy
+===========
+Only values with exactly one correct form were changed:
+  - names: extra spaces removed, Title Case
+  - phone: any layout of a 10-digit number -> XXX-XXX-XXXX
+  - dates: other layouts -> YYYY-MM-DD, only if just one reading is a real date
+  - account_status: extra spaces removed, lower case
+  - all other columns: extra spaces removed
+
+Missing values and values that could not be fixed without guessing were
+not filled in or invented. Rows containing them were quarantined: moved
+to data/processed/customers_rejected.csv, with their original values and
+the reasons, so they can be corrected at the source. Both rows of each
+duplicate customer_id pair were quarantined, because it is not possible
+to tell which of the two has the wrong ID.
+
+2. Summary
+==========
+Rows in raw file:       220
+Rows in cleaned file:   144 (65.5%)
+Rows quarantined:       76 (34.5%)
+Values changed in kept rows: 32
+
+Column          Values changed
+--------------  --------------
+first_name      8
+last_name       8
+phone           4
+date_of_birth   4
+account_status  8
+
+3. Post-cleaning validation
+===========================
+Validator re-run on data/processed/customers_cleaned.csv:
+  Validation failures: 0
+  Columns with the wrong data type: 0 of 10
+  RESULT: PASSED
+
+4. Values changed (rows kept in the cleaned file)
+=================================================
+Line numbers refer to the raw file (line 1 is the header).
+
+Line  customer_id  Column          Before               After
+----  -----------  --------------  -------------------  --------------
+145   144          account_status  'SUSPENDED'          'suspended'
+145   144          first_name      'JOSEPH'             'Joseph'
+145   144          last_name       'martinez'           'Martinez'
+151   150          date_of_birth   'March 25, 1972'     '1972-03-25'
+158   157          date_of_birth   'November 10, 1970'  '1970-11-10'
+159   158          account_status  ' suspended '        'suspended'
+159   158          first_name      '  Mark  '           'Mark'
+159   158          last_name       ' Garcia'            'Garcia'
+160   159          account_status  'SUSPENDED'          'suspended'
+160   159          first_name      'MATTHEW'            'Matthew'
+160   159          last_name       'brown'              'Brown'
+162   161          account_status  'ACTIVE'             'active'
+162   161          first_name      'MICHAEL'            'Michael'
+162   161          last_name       'martin'             'Martin'
+181   180          date_of_birth   '21-04-1964'         '1964-04-21'
+184   183          date_of_birth   '12/18/1995'         '1995-12-18'
+187   186          account_status  ' inactive '         'inactive'
+187   186          first_name      '  Barbara  '        'Barbara'
+187   186          last_name       ' Perez'             'Perez'
+194   193          account_status  ' active '           'active'
+194   193          first_name      '  Betty  '          'Betty'
+194   193          last_name       ' Smith'             'Smith'
+196   195          phone           '525.663.5455'       '525-663-5455'
+198   197          phone           '(796) 800-5240'     '796-800-5240'
+206   205          account_status  'SUSPENDED'          'suspended'
+206   205          first_name      'MATTHEW'            'Matthew'
+206   205          last_name       'ramirez'            'Ramirez'
+208   207          phone           '(515) 674-5341'     '515-674-5341'
+211   210          phone           '+1-466-378-1509'    '466-378-1509'
+218   217          account_status  ' inactive '         'inactive'
+218   217          first_name      '  Kevin  '          'Kevin'
+218   217          last_name       ' Johnson'           'Johnson'
+
+5. Rows quarantined
+===================
+Reasons are the validation rules each row still failed after standardising.
+
+Line 32 (customer_id 31):
+  - customer_id must be unique
+
+Line 58 (customer_id 57):
+  - customer_id must be unique
+
+Line 62 (customer_id 61):
+  - customer_id must be unique
+
+Line 65 (customer_id 64):
+  - customer_id must be unique
+
+Line 134 (customer_id 133):
+  - last_name must contain letters only
+
+Line 135 (customer_id 134):
+  - address must be 10-200 characters
+
+Line 136 (customer_id 135):
+  - created_date must be a real date in format YYYY-MM-DD
+
+Line 137 (customer_id 136):
+  - income must not be empty
+
+Line 138 (customer_id 137):
+  - phone must not be empty
+
+Line 139 (customer_id 138):
+  - address must not be empty
+
+Line 140 (customer_id 139):
+  - phone must be in format XXX-XXX-XXXX
+
+Line 141 (customer_id 140):
+  - income must be between 0 and 10,000,000
+
+Line 142 (customer_id 141):
+  - phone must not be empty
+
+Line 143 (customer_id 142):
+  - date_of_birth must give an age between 0 and 150
+
+Line 144 (customer_id 143):
+  - income must be between 0 and 10,000,000
+
+Line 146 (customer_id 145):
+  - account_status must be one of: active, inactive, suspended
+
+Line 147 (customer_id 146):
+  - income must be between 0 and 10,000,000
+
+Line 148 (customer_id 147):
+  - first_name must be 2-50 characters
+
+Line 149 (customer_id 148):
+  - date_of_birth must be a real date in format YYYY-MM-DD
+
+Line 150 (customer_id 149):
+  - email must be a valid email address
+
+Line 152 (customer_id 151):
+  - date_of_birth must give an age between 0 and 150
+
+Line 153 (customer_id 152):
+  - date_of_birth must be a real date in format YYYY-MM-DD
+
+Line 154 (customer_id 153):
+  - date_of_birth must give an age between 0 and 150
+
+Line 155 (customer_id 154):
+  - date_of_birth must give an age between 0 and 150
+
+Line 156 (customer_id 155):
+  - email must be a valid email address
+
+Line 157 (customer_id 156):
+  - first_name must not be empty
+
+Line 161 (customer_id 160):
+  - first_name must be 2-50 characters
+
+Line 163 (customer_id 162):
+  - first_name must be 2-50 characters
+
+Line 164 (customer_id 163):
+  - phone must be in format XXX-XXX-XXXX
+
+Line 165 (customer_id 164):
+  - first_name must be 2-50 characters
+
+Line 166 (customer_id 61):
+  - customer_id must be unique
+
+Line 167 (customer_id 166):
+  - income must be between 0 and 10,000,000
+
+Line 168 (customer_id 167):
+  - account_status must be one of: active, inactive, suspended
+
+Line 169 (customer_id 168):
+  - address must be 10-200 characters
+
+Line 170 (customer_id 57):
+  - customer_id must be unique
+
+Line 171 (customer_id 170):
+  - address must not be empty
+
+Line 172 (customer_id 171):
+  - address must not be empty
+
+Line 173 (customer_id 172):
+  - created_date must be a real date in format YYYY-MM-DD
+
+Line 174 (customer_id 173):
+  - first_name must not be empty
+
+Line 175 (customer_id 174):
+  - address must be 10-200 characters
+
+Line 176 (customer_id 175):
+  - account_status must be one of: active, inactive, suspended
+
+Line 177 (customer_id 176):
+  - date_of_birth must give an age between 0 and 150
+
+Line 178 (customer_id 177):
+  - address must not be empty
+
+Line 179 (customer_id 178):
+  - last_name must contain letters only
+
+Line 180 (customer_id 179):
+  - phone must not be empty
+
+Line 182 (customer_id 181):
+  - email must not be empty
+
+Line 183 (customer_id 182):
+  - date_of_birth must be a real date in format YYYY-MM-DD
+
+Line 185 (customer_id 184):
+  - income must not be empty
+
+Line 186 (customer_id 185):
+  - first_name must not be empty
+
+Line 188 (customer_id 187):
+  - date_of_birth must be a real date in format YYYY-MM-DD
+
+Line 189 (customer_id 188):
+  - address must be 10-200 characters
+
+Line 190 (customer_id 189):
+  - date_of_birth must give an age between 0 and 150
+
+Line 191 (customer_id 190):
+  - account_status must be one of: active, inactive, suspended
+
+Line 192 (customer_id 191):
+  - phone must not be empty
+
+Line 193 (customer_id 192):
+  - email must not be empty
+
+Line 195 (customer_id 194):
+  - income must be between 0 and 10,000,000
+
+Line 197 (customer_id 196):
+  - last_name must contain letters only
+
+Line 199 (customer_id 198):
+  - phone must be in format XXX-XXX-XXXX
+
+Line 200 (customer_id 199):
+  - income must be between 0 and 10,000,000
+
+Line 201 (customer_id 200):
+  - income must be between 0 and 10,000,000
+
+Line 202 (customer_id 31):
+  - customer_id must be unique
+
+Line 203 (customer_id 64):
+  - customer_id must be unique
+
+Line 204 (customer_id 203):
+  - email must not be empty
+
+Line 205 (customer_id 204):
+  - date_of_birth must give an age between 0 and 150
+
+Line 207 (customer_id 206):
+  - date_of_birth must give an age between 0 and 150
+
+Line 209 (customer_id 208):
+  - email must be a valid email address
+
+Line 210 (customer_id 209):
+  - email must be a valid email address
+
+Line 212 (customer_id 211):
+  - first_name must not be empty
+
+Line 213 (customer_id 212):
+  - created_date must be a real date in format YYYY-MM-DD
+
+Line 214 (customer_id 213):
+  - email must not be empty
+
+Line 215 (customer_id 214):
+  - income must not be empty
+
+Line 216 (customer_id 215):
+  - phone must be in format XXX-XXX-XXXX
+
+Line 217 (customer_id 216):
+  - created_date must be a real date in format YYYY-MM-DD
+
+Line 219 (customer_id 218):
+  - income must be between 0 and 10,000,000
+
+Line 220 (customer_id 219):
+  - last_name must contain letters only
+
+Line 221 (customer_id 220):
+  - income must not be empty
