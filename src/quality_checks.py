@@ -71,9 +71,11 @@ def check_data_types(df, expected_types):
     """
     Compare the type pandas gave each column with the expected type.
 
-    df should be loaded with pandas' normal type guessing (pd.read_csv(path)),
-    because that guess is what we are checking. expected_types maps column
-    names to "integer", "numeric", "string" or "datetime".
+    df should be loaded with pandas' normal type guessing, plus parse_dates
+    for the date columns: read_csv never converts dates unless asked to, so
+    asking is the only way to find out whether a column holds valid dates.
+    expected_types maps column names to "integer", "numeric", "string" or
+    "datetime".
 
     Returns a DataFrame: column, expected, actual, is_correct.
     """
@@ -197,7 +199,11 @@ def run_quality_checks(path=config.RAW_DATA_PATH):
     Returns a dictionary of results, one entry per check.
     """
     df = load_csv_as_text(path)        # raw values, for most checks
-    df_typed = pd.read_csv(path)       # pandas' type guesses, for the type check
+
+    # pandas' type guesses, for the type check. A date column only becomes a
+    # date type if every value in it is a valid YYYY-MM-DD date.
+    date_columns = [c for c, t in config.EXPECTED_TYPES.items() if t == "datetime"]
+    df_typed = pd.read_csv(path, parse_dates=date_columns, date_format=config.DATE_FORMAT)
 
     return {
         "completeness": check_completeness(df),

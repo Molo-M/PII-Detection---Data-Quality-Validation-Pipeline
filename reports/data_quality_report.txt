@@ -66,8 +66,8 @@ column), and the missing values matter less than the invalid ones below.
 3. DATA TYPES
 =============
 
-Types pandas assigns when the file is loaded normally, compared with the
-expected schema:
+Types pandas assigns when the file is loaded, with the two date columns
+explicitly read as YYYY-MM-DD dates, compared with the expected schema:
 
   Column          Expected   Loaded as   Correct?
   --------------  --------   ---------   --------
@@ -82,10 +82,13 @@ expected schema:
   account_status  string     text        yes
   created_date    date       text        NO
 
-date_of_birth and created_date load as text rather than dates. A column
-only becomes a date column if every value can be read as a date, and both
-contain values that cannot (see sections 4 and 6). Until they are cleaned,
-date calculations such as age or account tenure are not possible.
+A CSV file has no types: everything in it is text, and pandas converts
+numbers automatically but never dates. Dates are only converted when
+requested. When requested here, both date columns stay text, because a
+column only becomes a date column if every value in it is a valid date,
+and both contain values that are not (see sections 4 and 6). Until they
+are cleaned, date calculations such as age or account tenure are not
+possible.
 
 income loads as a number, but the correct type alone hides problems:
 blank incomes become "not a number", and negative or extreme values are
