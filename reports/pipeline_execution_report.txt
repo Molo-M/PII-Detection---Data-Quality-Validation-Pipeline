@@ -1,10 +1,10 @@
 PIPELINE EXECUTION REPORT
 #########################
-Generated: 2026-12-04 09:39:23
+Generated: 2026-12-04 14:21:51
 Input:     data/raw/customers_raw.csv
-Started:   2026-12-04 09:39:10
-Finished:  2026-12-04 09:39:23
-Duration:  12.8 seconds
+Started:   2026-12-04 14:21:29
+Finished:  2026-12-04 14:21:51
+Duration:  21.4 seconds
 STATUS:    SUCCESS
 
 1. Stages

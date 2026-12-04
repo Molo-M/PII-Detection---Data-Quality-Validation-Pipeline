@@ -38,6 +38,7 @@ def input_path():
     """
     return PROJECT_ROOT / get_current_context()["params"]["input_file"]
 
+
 default_args = {
     "owner": "data-engineering",
     "retries": 2,                            # try each task up to 3 times in total
@@ -60,32 +61,41 @@ default_args = {
     },
 )
 def pii_data_quality_pipeline():
+    """
+    Clean, validate, detect PII in and mask the raw customer file, then
+    write the execution report. Runs daily at 00:00 UTC (02:00 SAST).
+    """
     # The modules are imported inside each task, not at the top of the file.
     # Airflow re-reads DAG files every few seconds, so heavy imports (pandas,
     # pandera) at the top would slow that down for no benefit.
 
     @task
     def load():
+        """Check the raw file exists, has rows and has every expected column."""
         import pipeline
         return pipeline.stage_load(input_path())
 
     @task
     def clean():
+        """Standardise values, save the cleaned rows and quarantine the rest."""
         import pipeline
         return pipeline.stage_clean(input_path())
 
     @task
     def validate():
+        """Validate the raw and cleaned data; fail if the cleaned data has any failures."""
         import pipeline
         return pipeline.stage_validate(input_path())
 
     @task
     def detect_pii():
+        """Count the PII in each column and scan for emails and phone numbers."""
         import pipeline
         return pipeline.stage_detect_pii(input_path())
 
     @task
     def mask():
+        """Mask the PII and save the file; fail (and delete it) if anything leaks."""
         import pipeline
         return pipeline.stage_mask(input_path())
 
@@ -94,6 +104,11 @@ def pii_data_quality_pipeline():
     # No retries and no email: the failed stage has already sent one.
     @task(trigger_rule="all_done", retries=0, on_failure_callback=None)
     def report():
+        """
+        Collect each stage's numbers from XCom and write the execution report.
+        A stage with no XCom value failed or was skipped. Fails at the end if
+        any stage did not complete, so the run is marked as failed.
+        """
         import pipeline
 
         context = get_current_context()

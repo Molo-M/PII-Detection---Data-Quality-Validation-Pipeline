@@ -1,6 +1,6 @@
 MASKED SAMPLE
 #############
-Generated: 2026-12-04 09:39:21
+Generated: 2026-12-04 14:21:48
 Source:    data/processed/customers_cleaned.csv
 
 1. Masking rules
