@@ -191,12 +191,12 @@ def build_report_lines(input_path, started, finished, stage_results):
     lines += section("3. Outputs")
     lines += format_table(["File", "Result"], [describe_output(p, started) for p in OUTPUT_FILES])
 
-    errors = [r for r in stage_results if r["status"] == "FAILED"]
+    errors = [r for r in stage_results if "error" in r]
     if errors:
         lines += section("4. Errors")
         for result in errors:
-            lines.append(f"Stage '{result['name']}' failed: {result['error']}")
-        lines.append(f"Full traceback in {LOG_PATH.relative_to(config.PROJECT_ROOT).as_posix()}")
+            lines.append(f"Stage '{result['name']}': {result['error']}")
+        lines.append("Full traceback in logs/pipeline.log (script) or the task log (Airflow).")
     return lines
 
 

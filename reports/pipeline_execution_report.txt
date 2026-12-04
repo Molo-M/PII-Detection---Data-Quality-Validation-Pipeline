@@ -1,21 +1,21 @@
 PIPELINE EXECUTION REPORT
 #########################
-Generated: 2026-12-04 10:50:27
+Generated: 2026-12-04 09:39:23
 Input:     data/raw/customers_raw.csv
-Started:   2026-12-04 10:50:26
-Finished:  2026-12-04 10:50:27
-Duration:  0.6 seconds
+Started:   2026-12-04 09:39:10
+Finished:  2026-12-04 09:39:23
+Duration:  12.8 seconds
 STATUS:    SUCCESS
 
 1. Stages
 =========
 Stage       Status   Seconds
 ----------  -------  -------
-Load        SUCCESS  0.03
-Clean       SUCCESS  0.3
-Validate    SUCCESS  0.19
-Detect PII  SUCCESS  0.03
-Mask        SUCCESS  0.02
+load        SUCCESS  -
+clean       SUCCESS  -
+validate    SUCCESS  -
+detect_pii  SUCCESS  -
+mask        SUCCESS  -
 
 2. Data summary
 ===============

@@ -1,6 +1,6 @@
 VALIDATION RESULTS
 ##################
-Generated: 2026-12-04 10:50:27
+Generated: 2026-12-04 09:39:17
 Source:    data/raw/customers_raw.csv
 
 1. Rules

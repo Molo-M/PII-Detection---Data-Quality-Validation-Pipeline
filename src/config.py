@@ -6,6 +6,7 @@ code never hard-codes them. Changing a rule (for example the income limit)
 only needs a change in this one file.
 """
 
+import os
 from pathlib import Path
 
 # --- File locations ---------------------------------------------------------
@@ -55,3 +56,13 @@ PHONE_PATTERN = r"^\d{3}-\d{3}-\d{4}$"      # XXX-XXX-XXXX
 DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"       # YYYY-MM-DD
 DATE_FORMAT = "%Y-%m-%d"                    # the same format, for reading dates
 NAME_PATTERN = r"^[A-Za-z]+$"               # letters only
+
+# --- Email alerts (used by the Airflow DAG) ----------------------------------
+# Read from environment variables, which docker-compose.yml loads from .env.
+# Leave ALERT_EMAIL_PASSWORD empty to turn alerts off.
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+ALERT_EMAIL_SENDER = os.getenv("ALERT_EMAIL_SENDER", "")
+# Gmail shows App Passwords with spaces ("abcd efgh ..."); remove them
+ALERT_EMAIL_PASSWORD = os.getenv("ALERT_EMAIL_PASSWORD", "").replace(" ", "")
+ALERT_EMAIL_RECIPIENT = os.getenv("ALERT_EMAIL_RECIPIENT", "")
